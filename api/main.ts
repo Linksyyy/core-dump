@@ -1,9 +1,10 @@
-import { Elysia, status, t } from "elysia";
+import { Elysia, t } from "elysia";
 import { cors } from "@elysiajs/cors";
-import { jwt, type JWTPayloadSpec } from "@elysiajs/jwt";
+import { jwt } from "@elysiajs/jwt";
 import { openapi } from "@elysiajs/openapi";
 import * as db from "./db/queries";
 import bcrypt from "bcrypt";
+import { generateArticleDescription } from "./services/gemini";
 
 // THESE ROUTES >>DONT<< HAVE PROTECTION, DONT PUT IT ON PROD
 
@@ -15,7 +16,7 @@ new Elysia()
     cors({
       origin: process.env.PUBLIC_SITE_URL,
       credentials: true,
-    })
+    }),
   )
   .use(openapi())
   .use(
@@ -28,7 +29,7 @@ new Elysia()
         username: t.String(),
         isAdmin: t.Boolean(),
       }),
-    })
+    }),
   )
   .get("/articles", async () => {
     const articles = await db.getArticles();
@@ -66,7 +67,7 @@ new Elysia()
           description,
           content,
           date,
-          jwtPayload.id
+          jwtPayload.id,
         );
         const { id, ...leftover } = article;
         return { article: leftover };
@@ -80,15 +81,41 @@ new Elysia()
         description: t.String(),
         content: t.String(),
       }),
-    }
+    },
+  )
+  .post(
+    "/articles/generate-description",
+    async ({ jwt, cookie: { auth }, status, body }) => {
+      const jwtPayload = await jwt.verify(auth.value as string);
+
+      if (!jwtPayload) return status(401, { message: "Need to be logged in" });
+      if (!jwtPayload.isAdmin)
+        return status(403, { message: "Need to be admin" });
+
+      try {
+        const description = await generateArticleDescription(body.content);
+        return { description };
+      } catch (error) {
+        return status(502, {
+          message:
+            error instanceof Error
+              ? error.message
+              : "Failed to generate description",
+        });
+      }
+    },
+    {
+      body: t.Object({
+        content: t.String({ minLength: 1 }),
+      }),
+    },
   )
   .put(
     "/articles/:slug",
     async ({ jwt, status, cookie: { auth }, params: { slug }, body }) => {
       const jwtPayload = await jwt.verify(auth.value as string);
 
-      if (!jwtPayload)
-        return status(401, { message: "Need to be logged in" });
+      if (!jwtPayload) return status(401, { message: "Need to be logged in" });
       if (!jwtPayload.isAdmin)
         return status(403, { message: "Need to be admin to edit an article" });
 
@@ -103,7 +130,7 @@ new Elysia()
         slug,
         title.trim(),
         description.trim(),
-        content.trim()
+        content.trim(),
       );
 
       if (!article) return status(404, { message: "Article not found" });
@@ -117,7 +144,7 @@ new Elysia()
         description: t.String(),
         content: t.String(),
       }),
-    }
+    },
   )
   .get("/articles/:slug", async ({ status, params: { slug } }) => {
     const { id, ...leftover } = await db.getArticleBySlug(slug);
@@ -128,7 +155,7 @@ new Elysia()
   })
   .get("/auth", async ({ jwt, status, cookie: { auth } }) => {
     const { username, isAdmin } = (await jwt.verify(
-      auth.value as string
+      auth.value as string,
     )) as any;
 
     if (username) return { username, isAdmin };

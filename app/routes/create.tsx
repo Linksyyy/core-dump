@@ -141,6 +141,8 @@ export default function Create({ loaderData, params }: Route.ComponentProps) {
   const [allSelected, setAllSelected] = useState(false);
   const [rawMode, setRawMode] = useState(false);
   const [formError, setFormError] = useState("");
+  const [isGeneratingDescription, setIsGeneratingDescription] =
+    useState(false);
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const selectAllRef = useRef(false);
   const navigate = useNavigate();
@@ -263,6 +265,7 @@ export default function Create({ loaderData, params }: Route.ComponentProps) {
       setActiveLine(0);
       return;
     }
+
     if (!body) {
       setFormError("Add content below the title before publishing.");
       setActiveLine(Math.min(1, lines.length - 1));
@@ -300,6 +303,39 @@ export default function Create({ loaderData, params }: Route.ComponentProps) {
         setActiveLine(0);
         articles.setArticles([...articles.articles, digested.article]);
       }
+    }
+  }
+
+  async function handleGenerateDescription() {
+    if (!content.trim()) {
+      setFormError("Write the article before generating a description.");
+      return;
+    }
+
+    setIsGeneratingDescription(true);
+    setFormError("");
+
+    try {
+      const response = await fetch("/api/articles/generate-description", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message ?? "Failed to generate description");
+      }
+
+      setDescription(result.description);
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Failed to generate description",
+      );
+    } finally {
+      setIsGeneratingDescription(false);
     }
   }
 
@@ -464,14 +500,25 @@ export default function Create({ loaderData, params }: Route.ComponentProps) {
           >
             {rawMode ? "Preview" : "Raw"}
           </button>
-          <input
-            type="text"
-            required
-            placeholder="Insert description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="bg-surface px-3 py-1 rounded-3xl outline-none border border-border text-ivory placeholder:text-muted focus:border-electric focus:bg-surface"
-          />
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <input
+              type="text"
+              required
+              maxLength={255}
+              placeholder="Insert description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="min-w-0 flex-1 rounded-3xl border border-border bg-surface px-3 py-1 text-ivory outline-none placeholder:text-muted focus:border-electric focus:bg-surface"
+            />
+            <button
+              type="button"
+              onClick={handleGenerateDescription}
+              disabled={isGeneratingDescription}
+              className="shrink-0 rounded-3xl border border-violet px-3 py-1 font-mono text-xs text-violet hover:border-acid hover:text-acid disabled:cursor-wait disabled:opacity-50"
+            >
+              {isGeneratingDescription ? "Generating..." : "Generate with AI"}
+            </button>
+          </div>
         </div>
         {formError && (
           <p className="absolute -top-8 left-4 font-mono text-xs text-scarlet">
