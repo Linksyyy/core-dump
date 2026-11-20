@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Route } from "./+types/create";
-import { marked } from "marked";
 import { MdOutlineDone } from "react-icons/md";
 import { FaRegTrashCan } from "react-icons/fa6";
 import { useArticles } from "~/globalContext";
 import MathJaxContent from "~/Components/MathJaxContent";
 import { useNavigate } from "react-router";
+import { renderMarkdown } from "~/utils/markdown";
 
 const API_URL = process.env.API_URL;
 
@@ -46,6 +46,43 @@ function getDeferredRanges(lines: string[]): DeferredRange[] {
   }
 
   if (start !== -1) ranges.push({ start, end: lines.length - 1 });
+  return ranges;
+}
+
+function getTableRanges(lines: string[]): DeferredRange[] {
+  const ranges: DeferredRange[] = [];
+
+  for (let index = 1; index < lines.length; index += 1) {
+    if (
+      ranges.some((range) => index >= range.start && index <= range.end)
+    ) {
+      continue;
+    }
+
+    const separator = lines[index].trim();
+    const separatorCells = separator
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((cell) => cell.trim());
+    const isTableSeparator =
+      separatorCells.length > 1 &&
+      separatorCells.every((cell) => /^:?-{3,}:?$/.test(cell));
+
+    if (!isTableSeparator) continue;
+
+    let end = index;
+    while (
+      end + 1 < lines.length &&
+      lines[end + 1].trim() &&
+      lines[end + 1].includes("|")
+    ) {
+      end += 1;
+    }
+
+    ranges.push({ start: index - 1, end });
+  }
+
   return ranges;
 }
 
@@ -112,6 +149,7 @@ export default function Create({ loaderData, params }: Route.ComponentProps) {
   const lines = content.split("\n");
   const currentLine = lines[activeLine] ?? "";
   const deferredRanges = getDeferredRanges(lines);
+  const tableRanges = getTableRanges(lines);
 
   useEffect(() => {
     editorRef.current?.focus();
@@ -295,6 +333,12 @@ export default function Create({ loaderData, params }: Route.ComponentProps) {
             const insideDeferredBlock = deferredRanges.some(
               (range) => index > range.start && index <= range.end,
             );
+            const tableRange = tableRanges.find(
+              (range) => range.start === index,
+            );
+            const insideTable = tableRanges.some(
+              (range) => index >= range.start && index <= range.end,
+            );
 
             if (index === activeLine) {
               return (
@@ -335,6 +379,7 @@ export default function Create({ loaderData, params }: Route.ComponentProps) {
             }
 
             if (insideDeferredBlock) return null;
+            if (insideTable && index !== tableRange?.start) return null;
 
             if (
               deferredBlock &&
@@ -356,6 +401,28 @@ export default function Create({ loaderData, params }: Route.ComponentProps) {
               );
             }
 
+            if (
+              tableRange &&
+              (activeLine < tableRange.start || activeLine > tableRange.end)
+            ) {
+              return (
+                <div
+                  key={index}
+                  onClick={() => moveToLine(tableRange.start)}
+                  className="cursor-text px-4"
+                >
+                  <MathJaxContent
+                    className="Article w-full"
+                    html={renderMarkdown(
+                      lines
+                        .slice(tableRange.start, tableRange.end + 1)
+                        .join("\n"),
+                    )}
+                  />
+                </div>
+              );
+            }
+
             return (
               <div
                 key={index}
@@ -368,7 +435,7 @@ export default function Create({ loaderData, params }: Route.ComponentProps) {
                   className="Article w-full"
                   html={
                     line
-                      ? marked.parse(line, { async: false, breaks: true })
+                      ? renderMarkdown(line)
                       : "<br />"
                   }
                 />

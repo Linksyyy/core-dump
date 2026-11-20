@@ -66,6 +66,10 @@
   @apply mb-5;
 }
 
+.Article p:last-child {
+  @apply mb-0;
+}
+
 .Article a {
   @apply text-violet hover:underline hover:text-acid;
 }

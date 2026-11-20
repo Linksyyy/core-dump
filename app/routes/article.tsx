@@ -1,11 +1,11 @@
 import type { Route } from "./+types/article";
-import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { useArticles, useUserSession, type Article } from "~/globalContext";
 import MathJaxContent from "~/Components/MathJaxContent";
 import AsciiBackdrop from "~/Components/AsciiBackdrop";
 import { Link } from "react-router";
 import { useEffect, useState } from "react";
+import { renderMarkdown } from "~/utils/markdown";
 
 export const meta = ({ params }: Route.MetaArgs) => [
   { title: params.articleSlug.replace("-", " ") },
@@ -66,7 +66,7 @@ export default function Article({ params }: Route.ComponentProps) {
         <MathJaxContent
           className="Article h-full w-full justify-between overflow-x-hidden"
           html={DOMPurify().sanitize(
-            marked.parse(article.content, { async: false }),
+            renderMarkdown(article.content),
           )}
         />
       ) : (
