@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "react-router";
 import { useArticles } from "~/globalContext";
-import OwlBackdrop from "./OwlBackdrop";
+import AsciiBackdrop from "./AsciiBackdrop";
 
 export default function Sidebar() {
   const navigate = useNavigate();
@@ -70,7 +70,7 @@ export default function Sidebar() {
           );
         })}
       </div>
-      <OwlBackdrop />
+      <AsciiBackdrop asciiName="owl" />
     </aside>
   );
 }

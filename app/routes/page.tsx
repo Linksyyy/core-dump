@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { FaSearch } from "react-icons/fa";
 import { useNavigate } from "react-router";
-import SpliterAscii from "~/Components/SpliterAscii";
+import AsciiBackdrop from "~/Components/AsciiBackdrop";
 import { useArticles } from "~/globalContext";
 
 const months = [
@@ -57,7 +57,7 @@ export default function Page() {
           making, reading, questioning, or trying to understand. Not everything
           connects, and not everything is finished. That's part of the point.
         </p>
-        <SpliterAscii />
+        <AsciiBackdrop asciiName="splitter" />
       </section>
 
       <label className="mb-12 flex items-center gap-3 border-b border-border py-3 focus-within:border-electric">

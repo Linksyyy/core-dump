@@ -49,7 +49,7 @@ export default function Article({ params }: Route.ComponentProps) {
 
   return (
     <div className="font-serif text-ivory max-w-3xl w-full mx-auto pt-14 pb-28">
-      <AsciiBackdrop />
+      <AsciiBackdrop asciiName="angel" />
       {userSession.isAdmin && article && (
         <div className="mb-6 flex justify-end">
           <Link
@@ -65,9 +65,7 @@ export default function Article({ params }: Route.ComponentProps) {
       ) : article ? (
         <MathJaxContent
           className="Article h-full w-full justify-between overflow-x-hidden"
-          html={DOMPurify().sanitize(
-            renderMarkdown(article.content),
-          )}
+          html={DOMPurify().sanitize(renderMarkdown(article.content))}
         />
       ) : (
         <p className="text-muted">Loading article...</p>

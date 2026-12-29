@@ -1,10 +1,12 @@
 import { Elysia, t } from "elysia";
+import fs from "fs/promises";
 import { cors } from "@elysiajs/cors";
 import { jwt } from "@elysiajs/jwt";
 import { openapi } from "@elysiajs/openapi";
 import * as db from "./db/queries";
 import bcrypt from "bcrypt";
 import { generateArticleDescription } from "./services/gemini";
+import path from "path";
 
 // THESE ROUTES >>DONT<< HAVE PROTECTION, DONT PUT IT ON PROD
 
@@ -38,6 +40,15 @@ new Elysia()
       const { id, ...leftover } = article;
       return leftover;
     });
+  })
+  .get("/ascii/:asciiName", async ({ params: { asciiName } }) => {
+    const filePath = path.join(
+      process.cwd(),
+      "api",
+      "ascii",
+      asciiName.concat(".txt"),
+    );
+    return await fs.readFile(filePath, "utf8");
   })
   .post(
     "/articles",
